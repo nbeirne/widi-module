@@ -1,0 +1,30 @@
+Designator,Part
+C41,10nF 0603
+C42,10nF 0603
+C58,330nF 0603
+C59,1uF 0603
+C60,100nF 0603
+C54-C57,100nF 0603
+D12,1N4148W (LCSC C81598)
+D8-D11,"WS2812B-2020 addressable RGB LED (LCSC C965555), plus a 3 mm light pipe to the panel each"
+J3,"USB-C vertical receptacle, SHOU HAN TYPE-C 16PLC-H10.0 (LCSC C3151747)"
+J4,Thonkiconn PJ398SM
+J5,Thonkiconn PJ398SM
+J6,Thonkiconn PJ398SM
+J7,Thonkiconn PJ398SM
+J8,"Thonkiconn PJ366ST (stereo), MIDI IN"
+J10,Thonkiconn PJ398SM
+J11,Thonkiconn PJ398SM
+J12,Thonkiconn PJ398SM
+J13,Thonkiconn PJ398SM
+P1,"1x14 SMD pin header, 2.54 mm, pin 1 left (back side)"
+P2,"1x14 SMD pin header, 2.54 mm, pin 1 left (back side)"
+R2,5.1k 0603 (LCSC C23186)
+R3,5.1k 0603 (LCSC C23186)
+R54,10k 0603
+R58,10k 0603
+R59,10k 0603
+SW1,"Alps EC11E push-switch encoder, 20 mm shaft (EC11E15244G1 or similar)"
+U13,USBLC6-2SC6 (LCSC C7519)
+U14,L78L05 SOT-89 (LCSC C43116)
+U15,"TI TCA9534PWR I2C GPIO expander, TSSOP-16 (encoder; address 0x20)"

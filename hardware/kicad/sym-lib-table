@@ -1,3 +1,3 @@
 (sym_lib_table
-  (lib (name "widi")(type "KiCad")(uri "${KIPRJMOD}/widi.kicad_sym")(options "")(descr "widi-module symbols"))
+  (lib (name "glia")(type "KiCad")(uri "${KIPRJMOD}/glia.kicad_sym")(options "")(descr "Glia symbols"))
 )

@@ -1,0 +1,113 @@
+Reference,Value,MPN,Footprint,Sheet,Note
+J22,exp-bus,2x6 2.54 mm shrouded box header,Connector_IDC:IDC-Header_2x06_P2.54mm_Vertical,exl-conn & exp-bus,"Back of the core, keyed. Expanders hang off one multi-drop ribbon (one header each)"
+R90,4.7k,,Resistor_SMD:R_0603_1608Metric,exl-conn & exp-bus,
+R91,4.7k,,Resistor_SMD:R_0603_1608Metric,exl-conn & exp-bus,
+R94,10k,,Resistor_SMD:R_0603_1608Metric,exl-conn & exp-bus,Shared open-drain interrupt: any board pulls it low
+J21,exl-conn,2x16 1.27 mm through-hole socket,Connector_PinSocket_1.27mm:PinSocket_2x16_P1.27mm_Vertical,exl-conn & exp-bus,"Front of the core: the UI board's only connector. UI board: HCTL PZ127-2-20-S header, 5.8 mm board-to-board"
+H1,Standoff,M3 x 6 mm standoff,MountingHole:MountingHole_3.2mm_M3_Pad,exl-conn & exp-bus,Fixed position: every UI board bolts to the core here (connectors alone hold weakly)
+J1,Eurorack 10-pin,2x5 2.54 mm pin header (unshrouded),Connector_PinHeader_2.54mm:PinHeader_2x05_P2.54mm_Vertical,Power,Back of the core. Ribbon works either way round: D1-D4 steer the rails
+D1,B5819W,B5819W,Diode_SMD:D_SOD-123,Power,Normal orientation +12 V path
+D2,B5819W,B5819W,Diode_SMD:D_SOD-123,Power,Reversed-ribbon +12 V path
+D3,B5819W,B5819W,Diode_SMD:D_SOD-123,Power,Normal orientation -12 V path
+D4,B5819W,B5819W,Diode_SMD:D_SOD-123,Power,Reversed-ribbon -12 V path
+C1,10uF 25V,,Capacitor_SMD:C_1206_3216Metric,Power,Bulk +12 V
+C2,10uF 25V,,Capacitor_SMD:C_1206_3216Metric,Power,Bulk -12 V
+C3,100nF,,Capacitor_SMD:C_0603_1608Metric,Power,
+C4,100nF,,Capacitor_SMD:C_0603_1608Metric,Power,
+D5,B5819W,B5819W,Diode_SMD:D_SOD-123,Power,Keeps USB off the analog +12 V rail
+D13,B5819W,B5819W,Diode_SMD:D_SOD-123,Power,"Rear USB power, blocks back-feed into the host"
+C5,10uF 25V,,Capacitor_SMD:C_1206_3216Metric,Power,
+U1,AP63203WU,AP63203WU-7,Package_TO_SOT_SMD:TSOT-23-6,Power,"12 V (or USB 4.7 V) -> 3.3 V, 2 A sync buck"
+C6,100nF,,Capacitor_SMD:C_0603_1608Metric,Power,
+L1,3.9uH,Bourns SRN4018-3R9M,Inductor_SMD:L_Bourns-SRN4018,Power,Isat > 1.5 A
+C7,22uF,,Capacitor_SMD:C_1206_3216Metric,Power,
+C8,22uF,,Capacitor_SMD:C_1206_3216Metric,Power,
+U3,L78L05,L78L05ACUTR,Package_TO_SOT_SMD:SOT-89-3,Power,"Analog 5 V, DAC only"
+C12,330nF,,Capacitor_SMD:C_0603_1608Metric,Power,
+C13,10uF,,Capacitor_SMD:C_0805_2012Metric,Power,
+C14,100nF,,Capacitor_SMD:C_0603_1608Metric,Power,
+U14,AP63205WU,AP63205WU-7,Package_TO_SOT_SMD:TSOT-23-6,Power,"12 V (or USB) -> 5 V VLED, 2 A sync buck. 1 A budget for all LEDs on the bus"
+C58,10uF 25V,,Capacitor_SMD:C_1206_3216Metric,Power,
+C60,100nF,,Capacitor_SMD:C_0603_1608Metric,Power,
+L2,4.7uH,Bourns SRN4018-4R7M (C780206),Inductor_SMD:L_Bourns-SRN4018,Power,Isat > 1.5 A
+C59,22uF,,Capacitor_SMD:C_1206_3216Metric,Power,
+C70,22uF,,Capacitor_SMD:C_1206_3216Metric,Power,
+U4,ESP32-S3-MINI-1-N8,ESP32-S3-MINI-1-N8,RF_Module:ESP32-S2-MINI-1,MCU & USB,"Same land pattern as the S2-MINI-1. Antenna overhangs the core's top edge. GP1-9: plain GPIO for the UI board, any function through the GPIO matrix. Suggested: GP1/2 I2C bus 2 or screen, GP3/4 clock/reset, GP5-8 I2S (BCLK, WS, DOUT, DIN), GP9 MIDI UART RX. Series resistors and pull-ups go on the UI board"
+R95,10k,,Resistor_SMD:R_0603_1608Metric,MCU & USB,
+SW2,BOOT,C&K PTS810 SJM 250 SMTR LFS,Button_Switch_SMD:SW_SPST_PTS810,MCU & USB,Hold while powering up for ROM download mode (fallback if USB flashing breaks)
+C15,22uF,,Capacitor_SMD:C_1206_3216Metric,MCU & USB,
+C16,100nF,,Capacitor_SMD:C_0603_1608Metric,MCU & USB,
+R1,10k,,Resistor_SMD:R_0603_1608Metric,MCU & USB,
+C17,1uF,,Capacitor_SMD:C_0603_1608Metric,MCU & USB,
+J2,USB-C,Korean Hroparts TYPE-C-31-M-12 (C165948),Connector_USB:USB_C_Receptacle_HRO_TYPE-C-31-M-12,MCU & USB,"Back of the core, at the board edge"
+R6,5.1k,,Resistor_SMD:R_0603_1608Metric,MCU & USB,Rear port UFP Rd
+R7,5.1k,,Resistor_SMD:R_0603_1608Metric,MCU & USB,Rear port UFP Rd
+U16,USBLC6-2SC6,ST USBLC6-2SC6,Package_TO_SOT_SMD:SOT-23-6,MCU & USB,"ESD on the shared USB lines, at the rear port"
+U6,DAC8568ICPW,DAC8568ICPWR,Package_SO:TSSOP-16_4.4x5mm_P0.65mm,CV outputs,"C grade: 0..5 V out from the internal 2.5 V reference, powers up at zero scale. Firmware must switch the internal reference on (0x08000001). CLR tied high"
+C18,100nF,,Capacitor_SMD:C_0603_1608Metric,CV outputs,
+C19,1uF,,Capacitor_SMD:C_0603_1608Metric,CV outputs,
+U10,74HCT125PW,"74HCT125PW,118",Package_SO:TSSOP-14_4.4x5mm_P0.65mm,CV outputs,"Level shift: the DAC8568 logic runs from AVDD = 5 V, the ESP32 drives 3.3 V"
+C20,100nF,,Capacitor_SMD:C_0603_1608Metric,CV outputs,
+U7,TL074H,"TL074HIPWR (TI, verify LCSC stock)",Package_SO:TSSOP-14_4.4x5mm_P0.65mm,CV outputs,A: 2.5 V reference buffer for the output offset. B/C/D: CV5/CV6/CV7
+C21,100nF,,Capacitor_SMD:C_0603_1608Metric,CV outputs,
+C22,100nF,,Capacitor_SMD:C_0603_1608Metric,CV outputs,
+C23,1uF,,Capacitor_SMD:C_0603_1608Metric,CV outputs,"Optional, check stability; fit 0R+1uF"
+U8,TL074H,"TL074HIPWR (TI, verify LCSC stock)",Package_SO:TSSOP-14_4.4x5mm_P0.65mm,CV outputs,CV1..CV4
+C24,100nF,,Capacitor_SMD:C_0603_1608Metric,CV outputs,
+C25,100nF,,Capacitor_SMD:C_0603_1608Metric,CV outputs,
+C26,10uF 25V,,Capacitor_SMD:C_1206_3216Metric,CV outputs,
+C27,10uF 25V,,Capacitor_SMD:C_1206_3216Metric,CV outputs,
+U17,TL072H,"TL072HIDGKR (TI, verify LCSC stock)",Package_SO:VSSOP-8_3.0x3.0mm_P0.65mm,CV outputs,"A: CV8. B: spare, grounded follower"
+C62,100nF,,Capacitor_SMD:C_0603_1608Metric,CV outputs,
+C63,100nF,,Capacitor_SMD:C_0603_1608Metric,CV outputs,
+R11,15k 1%,,Resistor_SMD:R_0603_1608Metric,CV outputs,"Ro, sets -5 V offset"
+R12,30k 1%,,Resistor_SMD:R_0603_1608Metric,CV outputs,"Rf, sensed after Riso so the jack voltage is load independent"
+C30,220pF C0G,,Capacitor_SMD:C_0603_1608Metric,CV outputs,"Cf, inner feedback for stability with Riso"
+R13,1k,,Resistor_SMD:R_0603_1608Metric,CV outputs,"Riso, short-circuit / cable capacitance isolation. CVn goes to the exl-conn"
+R21,15k 1%,,Resistor_SMD:R_0603_1608Metric,CV outputs,"Ro, sets -5 V offset"
+R22,30k 1%,,Resistor_SMD:R_0603_1608Metric,CV outputs,"Rf, sensed after Riso so the jack voltage is load independent"
+C31,220pF C0G,,Capacitor_SMD:C_0603_1608Metric,CV outputs,"Cf, inner feedback for stability with Riso"
+R23,1k,,Resistor_SMD:R_0603_1608Metric,CV outputs,"Riso, short-circuit / cable capacitance isolation. CVn goes to the exl-conn"
+R31,15k 1%,,Resistor_SMD:R_0603_1608Metric,CV outputs,"Ro, sets -5 V offset"
+R32,30k 1%,,Resistor_SMD:R_0603_1608Metric,CV outputs,"Rf, sensed after Riso so the jack voltage is load independent"
+C32,220pF C0G,,Capacitor_SMD:C_0603_1608Metric,CV outputs,"Cf, inner feedback for stability with Riso"
+R33,1k,,Resistor_SMD:R_0603_1608Metric,CV outputs,"Riso, short-circuit / cable capacitance isolation. CVn goes to the exl-conn"
+R41,15k 1%,,Resistor_SMD:R_0603_1608Metric,CV outputs,"Ro, sets -5 V offset"
+R42,30k 1%,,Resistor_SMD:R_0603_1608Metric,CV outputs,"Rf, sensed after Riso so the jack voltage is load independent"
+C33,220pF C0G,,Capacitor_SMD:C_0603_1608Metric,CV outputs,"Cf, inner feedback for stability with Riso"
+R43,1k,,Resistor_SMD:R_0603_1608Metric,CV outputs,"Riso, short-circuit / cable capacitance isolation. CVn goes to the exl-conn"
+R61,15k 1%,,Resistor_SMD:R_0603_1608Metric,CV outputs,"Ro, sets -5 V offset"
+R62,30k 1%,,Resistor_SMD:R_0603_1608Metric,CV outputs,"Rf, sensed after Riso so the jack voltage is load independent"
+C34,220pF C0G,,Capacitor_SMD:C_0603_1608Metric,CV outputs,"Cf, inner feedback for stability with Riso"
+R63,1k,,Resistor_SMD:R_0603_1608Metric,CV outputs,"Riso, short-circuit / cable capacitance isolation. CVn goes to the exl-conn"
+R71,15k 1%,,Resistor_SMD:R_0603_1608Metric,CV outputs,"Ro, sets -5 V offset"
+R72,30k 1%,,Resistor_SMD:R_0603_1608Metric,CV outputs,"Rf, sensed after Riso so the jack voltage is load independent"
+C35,220pF C0G,,Capacitor_SMD:C_0603_1608Metric,CV outputs,"Cf, inner feedback for stability with Riso"
+R73,1k,,Resistor_SMD:R_0603_1608Metric,CV outputs,"Riso, short-circuit / cable capacitance isolation. CVn goes to the exl-conn"
+R101,15k 1%,,Resistor_SMD:R_0603_1608Metric,CV outputs,"Ro, sets -5 V offset"
+R102,30k 1%,,Resistor_SMD:R_0603_1608Metric,CV outputs,"Rf, sensed after Riso so the jack voltage is load independent"
+C36,220pF C0G,,Capacitor_SMD:C_0603_1608Metric,CV outputs,"Cf, inner feedback for stability with Riso"
+R103,1k,,Resistor_SMD:R_0603_1608Metric,CV outputs,"Riso, short-circuit / cable capacitance isolation. CVn goes to the exl-conn"
+R111,15k 1%,,Resistor_SMD:R_0603_1608Metric,CV outputs,"Ro, sets -5 V offset"
+R112,30k 1%,,Resistor_SMD:R_0603_1608Metric,CV outputs,"Rf, sensed after Riso so the jack voltage is load independent"
+C37,220pF C0G,,Capacitor_SMD:C_0603_1608Metric,CV outputs,"Cf, inner feedback for stability with Riso"
+R113,1k,,Resistor_SMD:R_0603_1608Metric,CV outputs,"Riso, short-circuit / cable capacitance isolation. CVn goes to the exl-conn"
+U11,ADS131M04IPW,ADS131M04IPWR,Package_SO:TSSOP-20_4.4x6.5mm_P0.65mm,CV inputs,"4 simultaneous channels, +-1.2 V input range. CLKIN 8.192 MHz from the ESP32"
+C43,1uF,,Capacitor_SMD:C_0603_1608Metric,CV inputs,
+C44,100nF,,Capacitor_SMD:C_0603_1608Metric,CV inputs,
+C45,1uF,,Capacitor_SMD:C_0603_1608Metric,CV inputs,
+C46,220nF,,Capacitor_SMD:C_0603_1608Metric,CV inputs,
+U12,XC6206P332MR,XC6206P332MR,Package_TO_SOT_SMD:SOT-23,CV inputs,"Quiet 3.3 V for the ADC, from the analog 5 V"
+C47,1uF,,Capacitor_SMD:C_0603_1608Metric,CV inputs,
+R81,100k,,Resistor_SMD:R_0603_1608Metric,CV inputs,+-10 V at the jack -> +-0.91 V at the ADC; 110k input impedance. INn comes from the exl-conn
+R82,10k,,Resistor_SMD:R_0603_1608Metric,CV inputs,
+C50,1nF C0G,,Capacitor_SMD:C_0603_1608Metric,CV inputs,"Anti-alias, about 17 kHz with the divider"
+R83,100k,,Resistor_SMD:R_0603_1608Metric,CV inputs,+-10 V at the jack -> +-0.91 V at the ADC; 110k input impedance. INn comes from the exl-conn
+R84,10k,,Resistor_SMD:R_0603_1608Metric,CV inputs,
+C51,1nF C0G,,Capacitor_SMD:C_0603_1608Metric,CV inputs,"Anti-alias, about 17 kHz with the divider"
+R85,100k,,Resistor_SMD:R_0603_1608Metric,CV inputs,+-10 V at the jack -> +-0.91 V at the ADC; 110k input impedance. INn comes from the exl-conn
+R86,10k,,Resistor_SMD:R_0603_1608Metric,CV inputs,
+C52,1nF C0G,,Capacitor_SMD:C_0603_1608Metric,CV inputs,"Anti-alias, about 17 kHz with the divider"
+R87,100k,,Resistor_SMD:R_0603_1608Metric,CV inputs,+-10 V at the jack -> +-0.91 V at the ADC; 110k input impedance. INn comes from the exl-conn
+R88,10k,,Resistor_SMD:R_0603_1608Metric,CV inputs,
+C53,1nF C0G,,Capacitor_SMD:C_0603_1608Metric,CV inputs,"Anti-alias, about 17 kHz with the divider"

@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Generate the first revision of the widi-module KiCad schematic.
+"""Generate the first revision of the Glia KiCad schematic.
 
 This script wrote the initial hardware/kicad/*.kicad_sch files and the
-widi.kicad_sym symbol library. Once the schematic is edited by hand in KiCad,
+glia.kicad_sym symbol library. Once the schematic is edited by hand in KiCad,
 treat the KiCad files as the source of truth and stop re-running this.
 
 Every part pin gets a short wire stub ending in a net label (or a power
@@ -13,7 +13,11 @@ import os
 import sys
 import uuid
 
-PROJECT = "widi-module"
+PROJECT = "glia-r04"
+DATE, REV = "2026-12-17", "0.4"
+COMMENT1 = "4HP BLE MIDI to CV eurorack module, pairs with M-VAVE FM-1"
+ROOT_TITLE = "Glia: BLE MIDI to CV"
+ROOT_NOTES = None
 NS = uuid.UUID("6f1c2b0e-8a52-4c1e-9d0a-7e7a1c0e2b11")
 G = 2.54
 
@@ -58,7 +62,7 @@ class Sym:
         raise KeyError(f"{self.name} has no pin {num}")
 
     def sexpr(self, lib_prefix=True):
-        nm = f"widi:{self.name}" if lib_prefix else self.name
+        nm = f"glia:{self.name}" if lib_prefix else self.name
         out = [f"(symbol {q(nm)}"]
         if self.power:
             out.append(" (power)")
@@ -212,7 +216,7 @@ def build_library():
                           [("2", "A", "passive")],
                           [("1", "R", "passive"), ("3", "G", "passive"), ("4", "B", "passive")],
                           min_w=10.16, desc="RGB LED, common anode (check pinout of chosen part)")
-    for n in ("GND", "+12V", "-12V", "+5VA", "+3V3", "VBUS"):
+    for n in ("GND", "+12V", "-12V", "+5VA", "+3V3", "VBUS", "+3V3A"):
         L[n] = power_sym(n, ground=(n == "GND"))
     L["PWR_FLAG"] = Sym("PWR_FLAG", "#FLG",
                         [poly([(0, 0), (0, 1.27), (-1.016, 1.905), (0, 2.54), (1.016, 1.905), (0, 1.27)])],
@@ -257,6 +261,58 @@ def build_library():
                  ("37", "TXD0", "bidirectional")]
     L["ESP32-S3-WROOM-1"] = box("ESP32-S3-WROOM-1", "U", esp_left, esp_right,
                                 desc="Espressif ESP32-S3-WROOM-1 Wi-Fi + BLE 5 module")
+    mini = {"1": "GND", "2": "GND", "3": "3V3", "4": "IO0", "5": "IO1", "6": "IO2", "7": "IO3", "8": "IO4",
+            "9": "IO5", "10": "IO6", "11": "IO7", "12": "IO8", "13": "IO9", "14": "IO10", "15": "IO11",
+            "16": "IO12", "17": "IO13", "18": "IO14", "19": "IO15", "20": "IO16", "21": "IO17", "22": "IO18",
+            "23": "IO19/USB_D-", "24": "IO20/USB_D+", "25": "IO21", "26": "IO26", "27": "IO47", "28": "IO33",
+            "29": "IO34", "30": "IO48", "31": "IO35", "32": "IO36", "33": "IO37", "34": "IO38", "35": "IO39",
+            "36": "IO40", "37": "IO41", "38": "IO42", "39": "TXD0", "40": "RXD0", "41": "IO45", "44": "IO46",
+            "45": "EN"}
+    mini_pins = [(n, nm, "power_in" if nm in ("3V3",) else "input" if nm == "EN" else "bidirectional")
+                 for n, nm in mini.items() if nm != "GND"]
+    gnd_pins = [(str(n), "GND", "power_in") for n in [1, 2, 42, 43] + list(range(46, 66))]
+    half = (len(mini_pins) + 1) // 2
+    L["ESP32-S3-MINI-1"] = box("ESP32-S3-MINI-1", "U", mini_pins[:half] + [None] + gnd_pins[:12],
+                               mini_pins[half:] + [None] + gnd_pins[12:],
+                               desc="Espressif ESP32-S3-MINI-1 Wi-Fi + BLE 5 module, 15.4 x 20.5 mm")
+    L["Encoder_SW"] = box("Encoder_SW", "SW",
+                          [("A", "A", "passive"), ("C", "C", "passive"), ("B", "B", "passive")],
+                          [("S1", "S1", "passive"), ("S2", "S2", "passive"), ("MP", "MP", "passive")],
+                          min_w=10.16, desc="Rotary encoder with push switch (Alps EC11E style)")
+    L["ADS131M04"] = box("ADS131M04", "U",
+                         [("3", "AIN0P", "input"), ("4", "AIN0N", "input"), ("6", "AIN1P", "input"),
+                          ("5", "AIN1N", "input"), ("7", "AIN2P", "input"), ("8", "AIN2N", "input"),
+                          ("10", "AIN3P", "input"), ("9", "AIN3N", "input"), None,
+                          ("1", "AVDD", "power_in"), ("2", "AGND", "power_in")],
+                         [("12", "~{CS}", "input"), ("14", "SCLK", "input"), ("16", "DIN", "input"),
+                          ("15", "DOUT", "output"), ("13", "~{DRDY}", "output"), ("11", "~{SYNC}/~{RESET}", "input"),
+                          ("17", "CLKIN", "input"), None, ("18", "CAP", "passive"),
+                          ("20", "DVDD", "power_in"), ("19", "DGND", "power_in")],
+                         desc="TI ADS131M04 4-channel simultaneous 24-bit delta-sigma ADC, TSSOP-20")
+    L["XC6206"] = box("XC6206", "U",
+                      [("3", "VIN", "power_in"), ("1", "GND", "power_in")],
+                      [("2", "VOUT", "power_out"), None],
+                      desc="Torex XC6206 200 mA LDO, SOT-23 (1=GND 2=OUT 3=IN)")
+    for n in (14, 16):
+        L[f"Conn_01x{n:02d}"] = box(f"Conn_01x{n:02d}", "J",
+                                    [(str(i), f"Pin_{i}", "passive") for i in range(1, n + 1)], [], min_w=10.16,
+                                    desc=f"1x{n} board-to-board connector, 2.54 mm")
+    L["WS2812B-2020"] = box("WS2812B-2020", "D",
+                            [("3", "DIN", "input"), ("4", "VDD", "power_in"), ("2", "VSS", "power_in")],
+                            [("1", "DOUT", "output")],
+                            desc="Worldsemi WS2812B-2020 addressable RGB LED, 2.0 x 2.0 mm (1 DOUT, 2 VSS, 3 DIN, 4 VDD)")
+    L["TCA9534"] = box("TCA9534", "U",
+                       [("16", "VCC", "power_in"), ("15", "SDA", "bidirectional"), ("14", "SCL", "input"),
+                        ("13", "~{INT}", "open_collector"), None, ("1", "A0", "input"), ("2", "A1", "input"),
+                        ("3", "A2", "input"), ("8", "GND", "power_in")],
+                       [("4", "P0", "bidirectional"), ("5", "P1", "bidirectional"), ("6", "P2", "bidirectional"),
+                        ("7", "P3", "bidirectional"), ("9", "P4", "bidirectional"), ("10", "P5", "bidirectional"),
+                        ("11", "P6", "bidirectional"), ("12", "P7", "bidirectional")],
+                       desc="TI TCA9534 8-bit I2C GPIO expander with interrupt, TSSOP-16 (same pinout as NXP PCA9554)")
+    L["Conn_02x09"] = box("Conn_02x09", "J",
+                          [(str(i), f"Pin_{i}", "passive") for i in range(1, 19, 2)],
+                          [(str(i), f"Pin_{i}", "passive") for i in range(2, 19, 2)], min_w=10.16,
+                          desc="2x9 pin header, 2.54 mm")
     L["USBLC6-2SC6"] = box("USBLC6-2SC6", "U",
                            [("1", "I/O1", "passive"), ("3", "I/O2", "passive"), ("2", "GND", "passive")],
                            [("6", "I/O1", "passive"), ("4", "I/O2", "passive"), ("5", "VBUS", "passive")],
@@ -303,6 +359,10 @@ def build_library():
                          [("2", "A", "input"), ("1", "NC", "no_connect"), ("3", "GND", "power_in")],
                          [("4", "Y", "output"), None, ("5", "VCC", "power_in")],
                          desc="Single Schmitt-trigger buffer, SOT-23-5")
+    L["74AHCT1G125"] = box("74AHCT1G125", "U",
+                           [("2", "A", "input"), ("1", "~{OE}", "input"), ("3", "GND", "power_in")],
+                           [("4", "Y", "output"), None, ("5", "VCC", "power_in")],
+                           desc="Single buffer, TTL inputs, 3-state, SOT-353")
     L["Jack_Mono_Switched"] = box("Jack_Mono_Switched", "J",
                                   [("T", "T", "passive"), ("TN", "TN", "passive"), ("S", "S", "passive")], [],
                                   min_w=10.16, desc="3.5 mm mono jack (Thonkiconn PJ398SM)")
@@ -312,6 +372,29 @@ def build_library():
     L["Conn_01x06"] = box("Conn_01x06", "J",
                           [(str(i), f"Pin_{i}", "passive") for i in range(1, 7)], [], min_w=10.16,
                           desc="1x6 pin header")
+    for n in (10, 20):
+        L[f"Conn_02x{n:02d}"] = box(f"Conn_02x{n:02d}", "J",
+                                    [(str(i), f"Pin_{i}", "passive") for i in range(1, 2 * n + 1, 2)],
+                                    [(str(i), f"Pin_{i}", "passive") for i in range(2, 2 * n + 1, 2)], min_w=10.16,
+                                    desc=f"2x{n} connector")
+    L["MUN5211DW1"] = box("MUN5211DW1", "Q",
+                          [("5", "IN1", "input"), ("4", "E1", "passive"), None, ("2", "IN2", "input"), ("1", "E2", "passive")],
+                          [("3", "C1", "open_collector"), None, None, ("6", "C2", "open_collector")],
+                          desc="onsemi MUN5211DW1 dual NPN with 10k/10k bias resistors, SOT-363 (Q1: IN 5, E 4, C 3; Q2: IN 2, E 1, C 6)")
+    L["FSUSB42"] = box("FSUSB42", "U",
+                       [("7", "HSD1+", "passive"), ("6", "HSD1-", "passive"), ("9", "HSD2+", "passive"),
+                        ("8", "HSD2-", "passive"), None, ("2", "SEL", "input"), ("10", "~{OE}", "input")],
+                       [("3", "D+", "passive"), ("4", "D-", "passive"), None, ("1", "VCC", "power_in"),
+                        ("5", "GND", "power_in")],
+                       desc="onsemi FSUSB42MUX USB 2.0 2:1 switch, MSOP-10 (SEL low = HSD1, high = HSD2)")
+    L["OPA2172"] = box("OPA2172", "U",
+                       [("3", "+INA", "input"), ("2", "-INA", "input"), ("5", "+INB", "input"),
+                        ("6", "-INB", "input"), None, ("8", "V+", "power_in"), ("4", "V-", "power_in")],
+                       [("1", "OUTA", "output"), None, ("7", "OUTB", "output")],
+                       desc="TI OPA2172 dual 36 V rail-to-rail-output op-amp, SOIC-8")
+    L["MountingHole_Pad"] = box("MountingHole_Pad", "H", [("1", "1", "passive")], [], min_w=5.08,
+                                desc="Mounting hole with plated pad")
+    L["VBUS_R"] = power_sym("VBUS_R")
     return L
 
 
@@ -349,7 +432,7 @@ SHEETS["power"] = dict(title="Power: either-way-round eurorack input, 3.3 V buck
     part("J1", "Eurorack_Power_2x5", "Eurorack 10-pin", (50.8, 76.2),
          {"1": "BUS_P1", "2": "BUS_P1", "3": "GND", "4": "GND", "5": "GND", "6": "GND",
           "7": "GND", "8": "GND", "9": "BUS_P10", "10": "BUS_P10"},
-         "Connector_IDC:IDC-Header_2x05_P2.54mm_Vertical", "Shrouded 2x5 IDC header",
+         "Connector_PinHeader_2.54mm:PinHeader_2x05_P2.54mm_Vertical", "2x5 2.54 mm pin header (unshrouded)",
          "Ribbon works either way round: GND pins 3-8 are symmetric, D1/D2 steer the rails"),
     # Four-diode steering: whichever outer pin is positive feeds +12V, the other feeds -12V.
     part("D1", "D_Schottky", "B5819W", (106.68, 50.8), {"2": "BUS_P10", "1": "+12V"},
@@ -397,20 +480,29 @@ SHEETS["power"] = dict(title="Power: either-way-round eurorack input, 3.3 V buck
 
 # ---- MCU + USB -----------------------------------------------------------------
 esp_pins = {
-    "2": "+3V3", "3": "EN", "1": "GND", "40": "GND", "41": "GND",
-    "27": "BTN", "4": "LED_R", "5": "LED_G", "6": "LED_B",
-    "17": "DAC_LDAC", "18": "DAC_SYNC", "19": "DAC_DIN", "20": "DAC_SCLK",
-    "10": "MIDI_TX", "11": "MIDI_RX",
-    "13": "USB_D-", "14": "USB_D+",
+    "3": "+3V3", "45": "EN",
+    "4": "BOOT", "5": None, "6": None,
+    "8": "LED_DATA", "9": "EXP_CS2", "10": "EXP_GPIO",
+    "13": "DAC_LDAC", "14": "DAC_SYNC", "15": "SPI_MOSI", "16": "SPI_SCLK", "17": "SPI_MISO",
+    "18": "ADC_CS", "19": "ADC_DRDY", "20": "ADC_SYNC", "25": "ADC_CLKIN",
+    "21": "EXP_CS", "22": "MIDI_RX", "7": "EXP_IRQ", "11": "I2C_SDA", "12": "I2C_SCL",
+    "23": "USB_D-", "24": "USB_D+",
 }
-for n in ("36", "37", "39", "38", "15", "7", "12", "21", "22", "8", "9", "23", "28", "29", "30", "31", "32",
-          "33", "34", "35", "26", "16", "24", "25"):
+for n in [1, 2, 42, 43] + list(range(46, 66)):
+    esp_pins[str(n)] = "GND"
+for n in ("26", "27", "28", "29", "30", "31", "32", "33", "34", "35", "36", "37", "38",
+          "39", "40", "41", "44"):
     esp_pins[n] = None
 
 SHEETS["mcu"] = dict(title="MCU: ESP32-S3 module and USB-C", parts=[
-    part("U4", "ESP32-S3-WROOM-1", "ESP32-S3-WROOM-1-N8", (152.4, 101.6), esp_pins,
-         "RF_Module:ESP32-S3-WROOM-1", "ESP32-S3-WROOM-1-N8",
-         "Antenna must overhang the PCB edge / keep-out, away from the panel"),
+    part("U4", "ESP32-S3-MINI-1", "ESP32-S3-MINI-1-N8", (152.4, 101.6), esp_pins,
+         "RF_Module:ESP32-S2-MINI-1", "ESP32-S3-MINI-1-N8",
+         "Same land pattern as the S2-MINI-1. Antenna must overhang the PCB edge, away from the panel"),
+    # Boot button: IO0 strap for ROM download mode (the encoder now lives on the CTRL board's I2C expander)
+    R("R95", "10k", (63.5, 116.84), "+3V3", "BOOT"),
+    part("SW2", "SW_Push", "BOOT", (63.5, 127), {"1": "BOOT", "2": "GND"},
+         "Button_Switch_SMD:SW_SPST_PTS810", "C&K PTS810 SJM 250 SMTR LFS",
+         "Core board: hold while powering up for ROM download mode (fallback if USB flashing breaks)"),
     C("C15", "22uF", (63.5, 50.8), "+3V3", "GND", "C1206"),
     C("C16", "100nF", (63.5, 60.96), "+3V3", "GND"),
     R("R1", "10k", (63.5, 76.2), "+3V3", "EN"),
@@ -421,9 +513,14 @@ SHEETS["mcu"] = dict(title="MCU: ESP32-S3 module and USB-C", parts=[
           "A1": "GND", "B1": "GND", "A12": "GND", "B12": "GND", "S1": "GND",
           "A5": "USB_CC1", "B5": "USB_CC2", "A6": "USB_D+", "B6": "USB_D+",
           "A7": "USB_D-", "B7": "USB_D-", "A8": None, "B8": None},
-         "Connector_USB:USB_C_Receptacle_GCT_USB4105-xx-A_16P_TopMnt_Horizontal", "GCT USB4105-GF-A"),
-    R("R2", "5.1k", (124.46, 157.48), "USB_CC1", "GND", note="UFP Rd"),
-    R("R3", "5.1k", (124.46, 165.1), "USB_CC2", "GND", note="UFP Rd"),
+         "glia:USB_C_Receptacle_ShouHan_TYPE-C-16PLC-H10.0_Vertical", "SHOU HAN TYPE-C 16PLC-H10.0 (C3151747)",
+         "UI board, vertical, opens through the panel next to MIDI IN. D+/D-/VBUS cross on the board-to-board header"),
+    R("R2", "5.1k", (124.46, 157.48), "USB_CC1", "GND", note="UFP Rd, UI board"),
+    R("R3", "5.1k", (124.46, 165.1), "USB_CC2", "GND", note="UFP Rd, UI board"),
+    part("U13", "USBLC6-2SC6", "USBLC6-2SC6", (124.46, 185.42),
+         {"1": "USB_D-", "6": "USB_D-", "3": "USB_D+", "4": "USB_D+", "2": "GND", "5": "VBUS"},
+         "Package_TO_SOT_SMD:SOT-23-6", "ST USBLC6-2SC6",
+         "UI board, next to J3: the USB-C is on the front panel now, so it gets ESD protection"),
     part("FLG5", "PWR_FLAG", "PWR_FLAG", (124.46, 205.74), {"1": "VBUS"}),
 ])
 
@@ -433,15 +530,15 @@ dac_parts = [
          {"3": "+5VA", "2": "DAC5_SYNC", "16": "DAC5_SCLK", "15": "DAC5_DIN", "1": "DAC5_LDAC",
           "9": "+5VA", "14": "GND",
           "4": "DAC_A", "13": "DAC_B", "5": "DAC_C", "12": "DAC_D", "6": "DAC_E", "11": "DAC_F",
-          "7": None, "10": None, "8": "VREF"},
+          "7": "DAC_G", "10": "DAC_H", "8": "VREF"},
          "Package_SO:TSSOP-16_4.4x5mm_P0.65mm", "DAC8568ICPWR",
          "C grade: 0..5 V out (gain 2) from the internal 2.5 V reference, powers up at zero scale. "
-         "Firmware must switch the internal reference on (0x08000001). CLR tied high. G/H spare"),
+         "Firmware must switch the internal reference on (0x08000001). CLR tied high. G/H (0..5 V, unbuffered) go to the expander header"),
     C("C18", "100nF", (30.48, 50.8), "+5VA", "GND"),
     C("C19", "1uF", (30.48, 60.96), "+5VA", "GND"),
 
     part("U10", "74HCT125", "74HCT125PW", (124.46, 50.8),
-         {"2": "DAC_SYNC", "5": "DAC_SCLK", "9": "DAC_DIN", "12": "DAC_LDAC",
+         {"2": "DAC_SYNC", "5": "SPI_SCLK", "9": "SPI_MOSI", "12": "DAC_LDAC",
           "3": "DAC5_SYNC", "6": "DAC5_SCLK", "8": "DAC5_DIN", "11": "DAC5_LDAC",
           "1": "GND", "4": "GND", "10": "GND", "13": "GND", "14": "+5VA", "7": "GND"},
          "Package_SO:TSSOP-14_4.4x5mm_P0.65mm", "74HCT125PW,118",
@@ -484,18 +581,66 @@ for ch in range(1, 7):
              FP["C0603"], note="Cf, inner feedback for stability with Riso"),
         part(f"R{r + 3}", "R", "1k", (284.48, y + 22.86), {"1": f"OP_{ch}", "2": f"CV{ch}"},
              FP["R0603"], note="Riso, short-circuit / cable capacitance isolation"),
-        part(CH_J[ch], "Jack_Mono_Switched", f"CV{ch} OUT", (355.6, y + 11.43),
+        part(CH_J[ch], "Jack_Mono_Switched", f"OUT{ch}", (355.6, y + 11.43),
              {"T": f"CV{ch}", "TN": None, "S": "GND"},
-             "widi:Thonkiconn_PJ398SM", "Thonkiconn PJ398SM"),
+             "glia:Thonkiconn_PJ398SM", "Thonkiconn PJ398SM"),
     ]
 SHEETS["dac"] = dict(title="CV outputs: 16-bit DAC, reference buffer, -5..+10 V scaling, jacks",
                      parts=dac_parts)
 
+# ---- CV inputs -----------------------------------------------------------------
+in_parts = [
+    part("U11", "ADS131M04", "ADS131M04IPW", (152.4, 101.6),
+         {"3": "AIN_1", "4": "GND", "6": "AIN_2", "5": "GND", "7": "AIN_3", "8": "GND", "10": "AIN_4", "9": "GND",
+          "1": "+3V3A", "2": "GND", "12": "ADC_CS", "14": "SPI_SCLK", "16": "SPI_MOSI", "15": "SPI_MISO",
+          "13": "ADC_DRDY", "11": "ADC_SYNC", "17": "ADC_CLKIN", "18": "ADC_CAP", "20": "+3V3", "19": "GND"},
+         "Package_SO:TSSOP-20_4.4x6.5mm_P0.65mm", "ADS131M04IPWR",
+         "4 simultaneous channels, +-1.2 V input range, up to 32 kSPS each at CLKIN 8.192 MHz (or 48 kSPS at 6.144 MHz, OSR 64). CLKIN from the ESP32"),
+    C("C43", "1uF", (101.6, 63.5), "+3V3A", "GND"),
+    C("C44", "100nF", (101.6, 73.66), "+3V3A", "GND"),
+    C("C45", "1uF", (101.6, 86.36), "+3V3", "GND"),
+    C("C46", "220nF", (101.6, 96.52), "ADC_CAP", "GND"),
+    part("U12", "XC6206", "XC6206P332MR", (101.6, 40.64), {"3": "+5VA", "1": "GND", "2": "+3V3A"},
+         "Package_TO_SOT_SMD:SOT-23", "XC6206P332MR", "Quiet 3.3 V for the ADC, from the analog 5 V"),
+    C("C47", "1uF", (63.5, 40.64), "+5VA", "GND"),
+]
+for k in range(1, 5):
+    y = 25.4 + (k - 1) * 50.8
+    if k > 2:   # channels 3/4: termination only, the 2HP expander adds the 100k and the jack
+        in_parts += [
+            R(f"R{80 + 2 * k}", "10k", (271.78, y + 10.16), f"AIN_{k}", "GND", note="Expander header; expander fits the 100k"),
+            C(f"C{49 + k}", "1nF C0G", (271.78, y + 20.32), f"AIN_{k}", "GND"),
+        ]
+        continue
+    in_parts += [
+        part(f"J{11 + k}", "Jack_Mono_Switched", f"IN{k}", (231.14, y + 7.62), {"T": f"IN{k}", "TN": None, "S": "GND"},
+             "glia:Thonkiconn_PJ398SM", "Thonkiconn PJ398SM"),
+        R(f"R{79 + 2 * k}", "100k", (271.78, y), f"IN{k}", f"AIN_{k}", note="+-10 V in -> +-0.91 V at the ADC; 110k input impedance"),
+        R(f"R{80 + 2 * k}", "10k", (271.78, y + 10.16), f"AIN_{k}", "GND"),
+        C(f"C{49 + k}", "1nF C0G", (271.78, y + 20.32), f"AIN_{k}", "GND", note="Anti-alias, about 17 kHz with the divider"),
+    ]
+in_parts += [
+    part("J22", "Conn_02x09", "Expander", (152.4, 190.5),
+         {"1": "+3V3", "2": "GND", "3": "SPI_SCLK", "4": "SPI_MOSI", "5": "SPI_MISO", "6": "GND",
+          "7": "EXP_CS", "8": "EXP_CS2", "9": "I2C_SDA", "10": "I2C_SCL", "11": "EXP_IRQ", "12": "EXP_GPIO",
+          "13": "LED_DOUT", "14": "DAC_G", "15": "DAC_H", "16": "GND", "17": "AIN_3", "18": "AIN_4"},
+         "Connector_PinHeader_2.54mm:PinHeader_2x09_P2.54mm_Vertical", "2x9 2.54 mm pin header",
+         "Expander bus: I2C (UI expanders: knobs, sliders, encoders, LEDs; many on one bus), SPI with two "
+         "chip selects (screen, DAC, ADC), IRQ, a spare GPIO, the LED chain continued, DAC channels G/H "
+         "(CV7/CV8) and ADC channels 3/4 (CV3/CV4 in). Expanders take +-12 V from their own bus cable"),
+    R("R90", "4.7k", (101.6, 175.26), "+3V3", "I2C_SDA"),
+    R("R91", "4.7k", (101.6, 185.42), "+3V3", "I2C_SCL"),
+    R("R92", "10k", (101.6, 195.58), "+3V3", "EXP_CS", note="Keeps the expander deselected at boot"),
+    R("R93", "10k", (101.6, 205.74), "+3V3", "EXP_CS2", note="Keeps the expander deselected at boot"),
+    R("R94", "10k", (101.6, 215.9), "+3V3", "EXP_IRQ", note="Shared open-drain interrupt: any expander in the chain pulls it low"),
+]
+SHEETS["inputs"] = dict(title="CV inputs: 2 x +-10 V into a 24-bit simultaneous ADC, ch 3/4 + expander header", parts=in_parts)
+
 # ---- MIDI + UI -----------------------------------------------------------------
-SHEETS["midi_ui"] = dict(title="MIDI in/out (TRS Type A), RGB button", parts=[
+SHEETS["midi_ui"] = dict(title="MIDI in (TRS Type A), encoder, 4 addressable RGB LEDs", parts=[
     # MIDI IN
     part("J8", "Jack_TRS", "MIDI IN", (38.1, 60.96), {"T": "MIDIIN_5", "R": "MIDIIN_4", "S": None},
-         "widi:Thonkiconn_PJ366ST", "Thonkiconn PJ366ST",
+         "glia:Thonkiconn_PJ366ST", "Thonkiconn PJ366ST",
          "TRS Type A: Tip = MIDI pin 5, Ring = pin 4, Sleeve = shield (not connected on input)"),
     R("R50", "220", (86.36, 45.72), "MIDIIN_4", "OPTO_A"),
     part("D7", "D", "1N4148W", (86.36, 60.96), {"2": "MIDIIN_5", "1": "OPTO_A"},
@@ -506,36 +651,69 @@ SHEETS["midi_ui"] = dict(title="MIDI in/out (TRS Type A), RGB button", parts=[
     R("R51", "1k", (205.74, 45.72), "+3V3", "MIDI_RX", note="Opto output pull-up"),
     C("C40", "100nF", (205.74, 76.2), "+3V3", "GND"),
 
-    # MIDI OUT
-    R("R52", "10", (147.32, 127), "MIDI_TX", "MIDIOUT_5", note="MIDI 1.0 3.3 V spec: RC, driven straight from the UART pin"),
-    R("R53", "33", (147.32, 116.84), "+3V3", "MIDIOUT_4", note="MIDI 1.0 3.3 V spec: RA"),
-    part("J9", "Jack_TRS", "MIDI OUT", (203.2, 121.92), {"T": "MIDIOUT_5", "R": "MIDIOUT_4", "S": "GND"},
-         "widi:Thonkiconn_PJ366ST", "Thonkiconn PJ366ST", "TRS Type A"),
-
     # Button
-    part("SW1", "SW_Push", "BUTTON", (86.36, 195.58), {"1": "BTN", "2": "GND"},
-         "Button_Switch_THT:SW_PUSH_6mm_H13mm", "6x6 mm tactile switch, 13 mm tall",
-         "Panel button. Also IO0: hold while powering up for ROM download mode"),
+    part("SW1", "Encoder_SW", "ENCODER", (86.36, 195.58),
+         {"A": "ENC_A", "B": "ENC_B", "C": "GND", "S1": "BTN", "S2": "GND", "MP": "GND"},
+         "Rotary_Encoder:RotaryEncoder_Alps_EC11E-Switch_Vertical_H20mm", "Alps EC11E with push switch",
+         "Panel encoder, read through U15 on the CTRL board"),
+    # The CTRL board is an expander like any other: the encoder sits on an I2C GPIO expander (0x20)
+    # that pulls the shared EXP_IRQ line on every change.
+    part("U15", "TCA9534", "TCA9534PWR", (152.4, 195.58),
+         {"16": "+3V3", "15": "I2C_SDA", "14": "I2C_SCL", "13": "EXP_IRQ", "1": "GND", "2": "GND", "3": "GND",
+          "8": "GND", "4": "ENC_A", "5": "ENC_B", "6": "BTN", "7": None, "9": None, "10": None, "11": None, "12": None},
+         "Package_SO:TSSOP-16_4.4x5mm_P0.65mm", "TI TCA9534PWR",
+         "CTRL board, address 0x20 (A2..A0 = 0). P3..P7 free for more panel controls"),
+    C("C60", "100nF", (190.5, 195.58), "+3V3", "GND"),
     R("R54", "10k", (86.36, 185.42), "+3V3", "BTN"),
+    R("R58", "10k", (63.5, 175.26), "+3V3", "ENC_A"),
+    R("R59", "10k", (63.5, 185.42), "+3V3", "ENC_B"),
+    C("C41", "10nF", (63.5, 195.58), "ENC_A", "GND"),
+    C("C42", "10nF", (63.5, 205.74), "ENC_B", "GND"),
 
-    # RGB LED (inside the button), common anode on +5V, low-side MOSFETs
-    part("D8", "LED_RGB_CA", "RGB LED 3mm CA", (325.12, 175.26),
-         {"2": "+12V", "1": "LED_RK", "3": "LED_GK", "4": "LED_BK"},
-         "widi:LED_D3.0mm-4_RGB",
-         note="3 mm diffused common-anode RGB LED, 4 leads R-A-G-B (anode longest), next to the button"),
-    R("R55", "1.2k", (279.4, 160.02), "LED_RK", "LED_RD", note="~8 mA from +12 V, 0805 (80 mW)", fp="R0805"),
-    R("R56", "1.2k", (279.4, 175.26), "LED_GK", "LED_GD", note="~7.5 mA from +12 V, 0805 (70 mW)", fp="R0805"),
-    R("R57", "1.2k", (279.4, 190.5), "LED_BK", "LED_BD", note="~7.5 mA from +12 V, 0805 (70 mW)", fp="R0805"),
+    # Four addressable RGB LEDs on the encoder's corners (UI board), one data line from IO4.
+    # They run from their own 5 V regulator minus a diode drop (~4.3 V), which keeps the
+    # 3.3 V data line above VIH = 0.7 x VDD without a level shifter.
+    R("R55", "33", (218.44, 162.56), "LED_DATA", "LED_DIN", note="Core board, at the ESP32: series termination"),
+    part("U14", "L78L05", "L78L05", (205.74, 220.98), {"3": "+12V", "2": "GND", "1": "LED_5V"},
+         "Package_TO_SOT_SMD:SOT-89-3", "L78L05ACUTR",
+         "UI board. 100 mA max: firmware caps total LED brightness (4 LEDs, ~30 % white)"),
+    C("C58", "330nF", (175.26, 231.14), "+12V", "GND"),
+    part("D12", "D", "1N4148W", (241.3, 220.98), {"2": "LED_5V", "1": "VLED"},
+         "Diode_SMD:D_SOD-123", "1N4148W", "UI board: drops the LED supply to ~4.3 V so 3.3 V data is a valid high"),
+    C("C59", "1uF", (264.16, 231.14), "VLED", "GND"),
 ]
-    + [x for k, (col, gpio) in enumerate((("R", "LED_R"), ("G", "LED_G"), ("B", "LED_B"))) for x in (
-        part(f"Q{k + 1}", "Q_NMOS_GSD", "2N7002", (218.44, 162.56 + k * 22.86),
-             {"1": gpio, "3": f"LED_{col}D", "2": "GND"},
-             "Package_TO_SOT_SMD:SOT-23", "2N7002"),
+    + [x for k in range(4) for x in (
+        part(f"D{8 + k}", "WS2812B-2020", "WS2812B-2020", (304.8, 160.02 + k * 22.86),
+             {"3": "LED_DIN" if k == 0 else f"LED_D{k}", "1": f"LED_D{k + 1}" if k < 3 else None,
+              "4": "VLED", "2": "GND"} if k < 3 else
+             {"3": "LED_D3", "1": "LED_DOUT", "4": "VLED", "2": "GND"},
+             "LED_SMD:LED_WS2812B-2020_PLCC4_2.0x2.0mm", "Worldsemi WS2812B-2020",
+             ["Top left", "Top right", "Bottom left", "Bottom right"][k] + " of the encoder, UI board front, under a 3 mm light pipe"),
+        C(f"C{54 + k}", "100nF", (332.74, 160.02 + k * 22.86), "VLED", "GND"),
     )])
 
-ORDER = ["power", "mcu", "dac", "midi_ui"]
-SHEET_NAMES = {"power": "Power", "mcu": "MCU & USB", "dac": "CV outputs", "midi_ui": "MIDI & UI"}
-POWER_NETS = {"GND", "+12V", "-12V", "+5VA", "+3V3", "VBUS"}
+# ---- Board-to-board ------------------------------------------------------------------
+# The UI board (jacks, encoder, LED) plugs into the core board through two 1x14 headers:
+# SMD pin headers on the back of the UI board, through-hole sockets on the front of the core board.
+B2B_A = ["+12V", "GND", "+3V3", "I2C_SDA", "I2C_SCL", "EXP_IRQ", "LED_DIN", "LED_DOUT", "GND",
+         "MIDIIN_4", "MIDIIN_5", "USB_D-", "USB_D+", "GND"]
+B2B_B = ["GND", "IN1", "IN2", "GND", "VBUS", "GND", "CV1", "CV2", "CV3", "CV4", "CV5", "CV6", "GND", "GND"]
+b2b_parts = []
+for k, (ui, logic, pins) in enumerate((("P1", "J20", B2B_A), ("P2", "J21", B2B_B))):
+    m = {str(i + 1): n for i, n in enumerate(pins)}
+    b2b_parts += [
+        part(ui, "Conn_01x14", "UI header", (101.6 + k * 101.6, 76.2), m,
+             "Connector_PinHeader_2.54mm:PinHeader_1x14_P2.54mm_Vertical_SMD_Pin1Left", "1x14 2.54 mm SMD pin header",
+             "UI board, back side"),
+        part(logic, "Conn_01x14", "Core socket", (101.6 + k * 101.6, 152.4), m,
+             "Connector_PinSocket_2.54mm:PinSocket_1x14_P2.54mm_Vertical", "1x14 2.54 mm socket, 8.5 mm",
+             "Core board, front side"),
+    ]
+SHEETS["b2b"] = dict(title="Board-to-board: UI board <-> core board", parts=b2b_parts)
+
+ORDER = ["power", "mcu", "dac", "inputs", "midi_ui", "b2b"]
+SHEET_NAMES = {"power": "Power", "mcu": "MCU & USB", "dac": "CV outputs", "inputs": "CV inputs", "midi_ui": "MIDI & UI", "b2b": "Board to board"}
+POWER_NETS = {"GND", "+12V", "-12V", "+5VA", "+3V3", "VBUS", "+3V3A"}
 
 # ---------------------------------------------------------------------------
 # Writer
@@ -577,7 +755,7 @@ def write_sheet(key, out_dir, page):
         u = uid(key, "sym", ref)
         rx, ry = sym.ref_at
         vx, vy = sym.val_at
-        s = [f'(symbol (lib_id {q("widi:" + symname)}) (at {x} {y} 0) (unit 1)'
+        s = [f'(symbol (lib_id {q("glia:" + symname)}) (at {x} {y} 0) (unit 1)'
              f' (in_bom {"no" if sym.power else "yes"}) (on_board {"no" if sym.power else "yes"}) (dnp no)'
              f' (uuid {u})\n']
         just = None if sym.power or symname in TWO_PIN else "right"
@@ -620,12 +798,13 @@ def write_sheet(key, out_dir, page):
             dx = -round(math.cos(math.radians(a)))
             dy = round(math.sin(math.radians(a)))
             stub = G
-            if net in POWER_NETS and dx != 0 and p["sym"] not in TWO_PIN:
+            as_label = p.get("labels", False)
+            if net in POWER_NETS and dx != 0 and p["sym"] not in TWO_PIN and not as_label:
                 # stagger power symbols on adjacent rows so they do not overlap
                 stub = G if round(pin["y"] / G) % 2 == 0 else 4 * G
             ex, ey = r2(px + dx * stub), r2(py + dy * stub)
             items.append(f"(wire (pts (xy {px} {py}) (xy {ex} {ey})) {THIN} (uuid {uid(key, 'w', p['ref'], num)}))")
-            if net in POWER_NETS:
+            if net in POWER_NETS and not as_label:
                 place_symbol(net, pwr_ref(), net, ex, ey)
                 continue
             if dx < 0:
@@ -637,7 +816,7 @@ def write_sheet(key, out_dir, page):
             else:
                 ang, just = 270, "right"
             lu = uid(key, "lbl", p["ref"], num)
-            if len(nets[net]) > 1:
+            if len(nets[net]) > 1 or net in POWER_NETS:
                 items.append(f"(global_label {q(net)} (shape bidirectional) (at {ex} {ey} {ang}) "
                              f"(fields_autoplaced) {fnt(justify=just)} (uuid {lu})\n"
                              f'  (property "Intersheetrefs" "${{INTERSHEET_REFS}}" (at {ex} {ey} 0) '
@@ -646,6 +825,8 @@ def write_sheet(key, out_dir, page):
                 items.append(f"(label {q(net)} (at {ex} {ey} {ang}) (fields_autoplaced) "
                              f"{fnt(justify=just + ' bottom')} (uuid {lu}))")
 
+    for k, (t, tx, ty, size) in enumerate(d.get("texts", [])):
+        items.append(f'(text {q(t).replace(chr(10), chr(92) + "n")} (at {tx} {ty} 0) {fnt(size=size, justify="left top")} (uuid {uid(key, "txt", k)}))')
     return finish(out_dir, f"{key}.kicad_sch", uid("file", key), d["title"], used_syms, items, page)
 
 
@@ -658,8 +839,8 @@ def finish(out_dir, fname, file_uuid, title, used_syms, items, page, root_extra=
     txt = (f'(kicad_sch (version 20230121) (generator eeschema)\n'
            f'  (uuid {file_uuid})\n'
            f'  (paper "A3")\n'
-           f'  (title_block (title {q(title)}) (date "2026-12-17") (rev "0.3") (company "widi-module")\n'
-           f'    (comment 1 "6HP BLE MIDI to CV eurorack module, pairs with M-VAVE FM-1")\n'
+           f'  (title_block (title {q(title)}) (date {q(DATE)}) (rev {q(REV)}) (company "Glia")\n'
+           f'    (comment 1 {q(COMMENT1)})\n'
            f'    (comment 2 "Generated draft, not yet built or tested"))\n'
            f'  (lib_symbols\n{lib}\n  )\n{body}\n{root_extra})\n')
     with open(os.path.join(out_dir, fname), "w") as f:
@@ -681,27 +862,29 @@ def write_root(out_dir):
             f'  )')
         items.append(f'(text {q(SHEETS[key]["title"])} (at {sx + 2.54} {sy + 15.24} 0) {fnt(justify="left bottom")} '
                      f'(uuid {uid("roottext", key)}))')
-    notes = ["widi-module rev 0.3: BLE MIDI (M-VAVE FM-1, iPhone) -> 6 CV/gate outputs + TRS MIDI in/out",
+    notes = ROOT_NOTES or ["Glia rev 0.4 (4HP, UI + core board): BLE MIDI (M-VAVE FM-1, iPhone) -> 6 CV outs, 2 CV ins, TRS MIDI in, front USB-C",
+             "Expander header J22 (2x9): I2C, SPI + 2 CS, IRQ, GPIO, LED chain, DAC G/H (CV7/8), ADC ch 3/4 for expanders.",
              "See hardware/README.md for the block diagram, part choices and design notes.",
              "Rails: +12V/-12V from the bus (4-diode steering, ribbon works either way), +3V3 buck (rack or USB), +5VA analog LDO.",
              "CV outputs: Vout = 3 x Vdac - 5 V (DAC8568C, 0..5 V)  ->  -5 V .. +10 V, 16-bit, ~0.23 mV/LSB (1V/oct ~ 0.28 cent/LSB)."]
     for k, t in enumerate(notes):
-        items.append(f'(text {q(t)} (at 30.48 {170 + k * 7.62} 0) {fnt(size=1.778, justify="left bottom")} '
+        items.append(f'(text {q(t).replace(chr(10), chr(92) + "n")} (at 30.48 {225 + k * 7.62} 0) {fnt(size=1.778, justify="left bottom")} '
                      f'(uuid {uid("note", k)}))')
     pages = "\n".join(f'    (path {q("/" + uid("sheet", k))} (page {q(str(i + 2))}))' for i, k in enumerate(ORDER))
     extra = f'  (sheet_instances\n    (path "/" (page "1"))\n{pages}\n  )\n'
-    finish(out_dir, f"{PROJECT}.kicad_sch", ROOT_UUID, "widi-module: BLE MIDI to CV", set(), items, 1, extra)
+    finish(out_dir, f"{PROJECT}.kicad_sch", ROOT_UUID, ROOT_TITLE, set(), items, 1, extra)
 
 
 def write_library(out_dir):
-    with open(os.path.join(out_dir, "widi.kicad_sym"), "w") as f:
+    """Every symbol of the shared library (used by both projects)."""
+    with open(os.path.join(out_dir, "glia.kicad_sym"), "w") as f:
         f.write("(kicad_symbol_lib (version 20220914) (generator gen_schematic)\n")
         for s in sorted(LIB):
             f.write("  " + LIB[s].sexpr(lib_prefix=False) + "\n")
         f.write(")\n")
     with open(os.path.join(out_dir, "sym-lib-table"), "w") as f:
-        f.write('(sym_lib_table\n  (lib (name "widi")(type "KiCad")(uri "${KIPRJMOD}/widi.kicad_sym")'
-                '(options "")(descr "widi-module symbols"))\n)\n')
+        f.write('(sym_lib_table\n  (lib (name "glia")(type "KiCad")(uri "${KIPRJMOD}/glia.kicad_sym")'
+                '(options "")(descr "Glia symbols"))\n)\n')
 
 
 def write_bom(out_dir):

@@ -1,4 +1,4 @@
-"""Shared helpers for building the widi-module boards with the KiCad 7+ pcbnew API."""
+"""Shared helpers for building the Glia boards with the KiCad 7+ pcbnew API."""
 import re
 import pcbnew
 
